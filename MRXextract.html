@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Test API - Extraction Texte Manuscrit</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/docx@7.4.1/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 0;
+            color: #2d3748;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 24px 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.025em;
+        }
+
+        .header-title p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #1e293b;
+            letter-spacing: -0.025em;
+        }
+
+        .form-section {
+            margin-bottom: 28px;
+        }
+
+        .form-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .form-label i {
+            color: #3b82f6;
+            font-size: 16px;
+        }
+
+        .file-upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 48px 32px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8fafc;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .file-upload-zone:hover {
+            background: #f1f5f9;
+            border-color: #3b82f6;
+        }
+
+        .file-upload-zone.dragover {
+            background: #eff6ff;
+            border-color: #3b82f6;
+            border-width: 3px;
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .upload-icon i {
+            font-size: 28px;
+            color: #3b82f6;
+        }
+
+        .upload-text {
+            font-size: 1rem;
+            color: #475569;
+            margin-bottom: 8px;
+        }
+
+        .upload-text strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .file-upload-zone input[type="file"] {
+            display: none;
+        }
+
+        .file-preview-container {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .file-preview-container.show {
+            display: block;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .preview-title {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 1rem;
+        }
+
+        .preview-content {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-pdf {
+            width: 100%;
+            height: 400px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .file-name-display {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #eff6ff;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            color: #1e40af;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .file-name-display.show {
+            display: flex;
+        }
+
+        .file-name-display i {
+            font-size: 18px;
+        }
+
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .language-card {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .language-card:hover {
+            border-color: #3b82f6;
+            background: #f1f5f9;
+        }
+
+        .language-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .language-card-header i {
+            color: #3b82f6;
+            font-size: 18px;
+        }
+
+        .language-card-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .language-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: #334155;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .language-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .language-select option[value="automatic"] {
+            font-weight: 700;
+            color: #10b981;
+        }
+
+        .language-select option[value="no_translation"] {
+            font-weight: 700;
+            color: #059669;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.2);
+        }
+
+        .submit-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .submit-button:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .submit-button i {
+            font-size: 1.1rem;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading-overlay.show {
+            display: flex;
+        }
+
+        .loading-content {
+            background: white;
+            border-radius: 16px;
+            padding: 48px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .spinner {
+            width: 56px;
+            height: 56px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 24px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-content h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+
+        .loading-content p {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .alert.show {
+            display: flex;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .alert-success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        .alert i {
+            font-size: 20px;
+        }
+
+        .result-container {
+            display: none;
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .action-button {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            color: #334155;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .action-button:hover {
+            background: #f8fafc;
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+
+        .action-button.primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: white;
+        }
+
+        .action-button.primary:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-1px);
+        }
+
+        .download-menu {
+            position: relative;
+            display: inline-block;
+        }
+
+        .download-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .download-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-1px);
+        }
+
+        .download-options {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            margin-top: 8px;
+            z-index: 100;
+            min-width: 200px;
+            overflow: hidden;
+        }
+
+        .download-options.show {
+            display: block;
+            animation: slideDown 0.2s ease-out;
+        }
+
+        .download-option {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        .download-option:hover {
+            background: #f8fafc;
+            color: #3b82f6;
+        }
+
+        .download-option i {
+            font-size: 18px;
+            width: 24px;
+        }
+
+        .tabs-container {
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 24px;
+        }
+
+        .tabs-list {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tab-button {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: #64748b;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        .tab-button:hover {
+            color: #3b82f6;
+            background: #f8fafc;
+        }
+
+        .tab-button.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+        }
+
+        .tab-button i {
+            font-size: 16px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .text-box {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            min-height: 180px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .text-box-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .text-box-title {
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .text-box-content {
+            line-height: 1.8;
+            color: #334155;
+            font-size: 0.975rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .copy-button {
+            padding: 6px 14px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            color: #64748b;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+
+        .copy-button:hover {
+            background: #f8fafc;
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .metadata-card {
+            background: #f8fafc;
+            border-left: 4px solid #3b82f6;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .metadata-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .metadata-value {
+            font-size: 1rem;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        .json-display {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 24px;
+            border-radius: 12px;
+            overflow-x: auto;
+            max-height: 600px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .logo-section {
+                flex-direction: column;
+            }
+
+            .header-title h1 {
+                font-size: 1.5rem;
+            }
+
+            .language-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 24px;
+            }
+
+            .result-actions {
+                flex-direction: column;
+            }
+
+            .tabs-list {
+                overflow-x: auto;
+            }
+
+            .metadata-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .download-options {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fas fa-file-signature"></i>
+                </div>
+                <div class="header-title">
+                    <h1>Extraction Texte Manuscrit</h1>
+                    <p>API de reconnaissance OCR avec traduction multilingue</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-grid">
+            <div id="errorAlert" class="alert alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <span id="errorMessage"></span>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <h2 class="card-title">Télécharger un Document</h2>
+                </div>
+
+                <div class="form-section">
+                    <label class="form-label">
+                        <i class="fas fa-file"></i>
+                        Sélectionnez un fichier (PDF, JPG, PNG)
+                    </label>
+                    <div class="file-upload-zone" id="dropZone">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <p class="upload-text">
+                            <strong>Glissez-déposez</strong> votre fichier ici ou <strong>cliquez</strong> pour parcourir
+                        </p>
+                        <p class="upload-hint">Formats acceptés: PDF, JPG, PNG (Max 10MB)</p>
+                        <input type="file" id="fileInput" accept="image/*,.pdf" />
+                    </div>
+                    <div class="file-name-display" id="fileNameDisplay">
+                        <i class="fas fa-file-alt"></i>
+                        <span id="fileName"></span>
+                    </div>
+                    
+                    <div class="file-preview-container" id="filePreviewContainer">
+                        <div class="preview-header">
+                            <div class="preview-title">
+                                <i class="fas fa-eye"></i> Aperçu du document
+                            </div>
+                        </div>
+                        <div class="preview-content" id="previewContent">
+                            <!-- Preview sera ajouté dynamiquement -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <div class="language-grid">
+                        <div class="language-card">
+                            <div class="language-card-header">
+                                <i class="fas fa-language"></i>
+                                <h3>Langue du texte</h3>
+                            </div>
+                            <select id="textLang" class="language-select">
+                                <option value="automatic" selected>🔍 Détection automatique</option>
+                                <option value="fr">Français</option>
+                                <option value="ar">Arabe</option>
+                                <option value="en">Anglais</option>
+                                <option value="es">Espagnol</option>
+                                <option value="de">Allemand</option>
+                                <option value="it">Italien</option>
+                                <option value="pt">Portugais</option>
+                                <option value="ru">Russe</option>
+                                <option value="zh">Chinois</option>
+                                <option value="ja">Japonais</option>
+                                <option value="ko">Coréen</option>
+                                <option value="hi">Hindi</option>
+                                <option value="tr">Turc</option>
+                                <option value="nl">Néerlandais</option>
+                                <option value="pl">Polonais</option>
+                            </select>
+                        </div>
+
+                        <div class="language-card">
+                            <div class="language-card-header">
+                                <i class="fas fa-globe"></i>
+                                <h3>Langue de sortie</h3>
+                            </div>
+                            <select id="finalLang" class="language-select">
+                                <option value="no_translation" selected>📄 Sans traduction</option>
+                                <option value="fr">Français</option>
+                                <option value="ar">Arabe</option>
+                                <option value="en">Anglais</option>
+                                <option value="es">Espagnol</option>
+                                <option value="de">Allemand</option>
+                                <option value="it">Italien</option>
+                                <option value="pt">Portugais</option>
+                                <option value="ru">Russe</option>
+                                <option value="zh">Chinois</option>
+                                <option value="ja">Japonais</option>
+                                <option value="ko">Coréen</option>
+                                <option value="hi">Hindi</option>
+                                <option value="tr">Turc</option>
+                                <option value="nl">Néerlandais</option>
+                                <option value="pl">Polonais</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="submitBtn" class="submit-button" disabled>
+                    <i class="fas fa-magic"></i>
+                    Extraire et Traduire
+                </button>
+            </div>
+
+            <div class="result-container" id="resultContainer">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h2 class="card-title">Résultats de l'extraction</h2>
+                    </div>
+
+                    <div class="result-actions">
+                        <div class="download-menu">
+                            <button class="download-btn" id="downloadMainBtn">
+                                <i class="fas fa-download"></i>
+                                Télécharger
+                            </button>
+                            <div class="download-options" id="downloadOptions">
+                                <div class="download-option" data-format="json">
+                                    <i class="fas fa-file-code"></i>
+                                    JSON (.json)
+                                </div>
+                                <div class="download-option" data-format="txt">
+                                    <i class="fas fa-file-alt"></i>
+                                    Texte (.txt)
+                                </div>
+                                <!-- <div class="download-option" data-format="pdf">
+                                    <i class="fas fa-file-pdf"></i>
+                                    PDF (.pdf)
+                                </div> -->
+                                <div class="download-option" data-format="docx">
+                                    <i class="fas fa-file-word"></i>
+                                    Word (.docx)
+                                </div>
+                            </div>
+                        </div>
+                        <button class="action-button" id="copyAllBtn">
+                            <i class="fas fa-copy"></i>
+                            Copier tout
+                        </button>
+                    </div>
+
+                    <div class="tabs-container">
+                        <div class="tabs-list">
+                            <button class="tab-button active" data-tab="text">
+                                <i class="fas fa-align-left"></i>
+                                Texte
+                            </button>
+                            <button class="tab-button" data-tab="metadata">
+                                <i class="fas fa-info-circle"></i>
+                                Métadonnées
+                            </button>
+                            <button class="tab-button" data-tab="json">
+                                <i class="fas fa-code"></i>
+                                JSON Brut
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="tab-content active" id="tab-text">
+                        <div class="text-box">
+                            <div class="text-box-header">
+                                <div class="text-box-title">
+                                    <i class="fas fa-file-alt"></i>
+                                    Texte Original
+                                </div>
+                                <button class="copy-button" data-copy="original">
+                                    <i class="fas fa-copy"></i>
+                                    Copier
+                                </button>
+                            </div>
+                            <div class="text-box-content" id="originalContent">
+                                Aucun texte extrait
+                            </div>
+                        </div>
+                        
+                        <div class="text-box" id="translatedTextBox" style="display: none;">
+                            <div class="text-box-header">
+                                <div class="text-box-title">
+                                    <i class="fas fa-language"></i>
+                                    Texte Traduit
+                                </div>
+                                <button class="copy-button" data-copy="translated">
+                                    <i class="fas fa-copy"></i>
+                                    Copier
+                                </button>
+                            </div>
+                            <div class="text-box-content" id="translatedContent">
+                                Aucune traduction
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-metadata">
+                        <div class="metadata-grid" id="metadataGrid">
+                            <!-- Métadonnées dynamiques -->
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="tab-json">
+                        <pre class="json-display" id="jsonOutput"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3>Traitement en cours</h3>
+            <p>Veuillez patienter, l'analyse peut prendre quelques secondes...</p>
+        </div>
+    </div>
+
+    <script>
+        // Variables
+        let selectedFile = null;
+        let filePreviewURL = null;
+        const API_URL = 'http://localhost:3300/upload_doc';
+        let currentResultData = null;
+
+        // Éléments DOM
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const fileName = document.getElementById('fileName');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const filePreviewContainer = document.getElementById('filePreviewContainer');
+        const previewContent = document.getElementById('previewContent');
+        const submitBtn = document.getElementById('submitBtn');
+        const textLang = document.getElementById('textLang');
+        const finalLang = document.getElementById('finalLang');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const errorAlert = document.getElementById('errorAlert');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultContainer = document.getElementById('resultContainer');
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const downloadMainBtn = document.getElementById('downloadMainBtn');
+        const downloadOptions = document.getElementById('downloadOptions');
+        const copyButtons = document.querySelectorAll('.copy-button');
+
+        // Gestion du drag & drop
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                selectedFile = fileInput.files[0];
+                fileName.textContent = selectedFile.name;
+                fileNameDisplay.classList.add('show');
+                submitBtn.disabled = false;
+                
+                // Générer le preview
+                generatePreview(selectedFile);
+            }
+        }
+
+        function generatePreview(file) {
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            if (file.type.startsWith('image/')) {
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    filePreviewURL = e.target.result;
+                    previewContent.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview" class="preview-image">
+                    `;
+                    filePreviewContainer.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            } else if (fileExtension === 'pdf') {
+                // Preview PDF (icône)
+                previewContent.innerHTML = `
+                    <div style="padding: 40px; text-align: center;">
+                        <i class="fas fa-file-pdf" style="font-size: 80px; color: #dc2626; margin-bottom: 20px;"></i>
+                        <p style="font-size: 1.1rem; color: #334155; font-weight: 600;">Document PDF</p>
+                        <p style="color: #64748b; margin-top: 8px;">${file.name}</p>
+                    </div>
+                `;
+                filePreviewContainer.classList.add('show');
+            } else {
+                // Autre type de fichier
+                previewContent.innerHTML = `
+                    <div style="padding: 40px; text-align: center;">
+                        <i class="fas fa-file" style="font-size: 80px; color: #64748b; margin-bottom: 20px;"></i>
+                        <p style="font-size: 1.1rem; color: #334155; font-weight: 600;">Fichier</p>
+                        <p style="color: #64748b; margin-top: 8px;">${file.name}</p>
+                    </div>
+                `;
+                filePreviewContainer.classList.add('show');
+            }
+        }
+
+        // Gestion des tabs
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const target = button.getAttribute('data-tab');
+                
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                tabContents.forEach(content => content.classList.remove('active'));
+                
+                button.classList.add('active');
+                document.getElementById(`tab-${target}`).classList.add('active');
+            });
+        });
+
+        // Gestion du menu de téléchargement
+        downloadMainBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadOptions.classList.toggle('show');
+        });
+
+        // Fermer le menu si on clique ailleurs
+        document.addEventListener('click', (e) => {
+            if (!downloadMainBtn.contains(e.target) && !downloadOptions.contains(e.target)) {
+                downloadOptions.classList.remove('show');
+            }
+        });
+
+        // Gestion des options de téléchargement
+        document.querySelectorAll('.download-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                const format = option.getAttribute('data-format');
+                downloadResult(format);
+                downloadOptions.classList.remove('show');
+            });
+        });
+
+        // Gestion de la copie
+        copyButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const copyType = button.getAttribute('data-copy');
+                const content = copyType === 'original' 
+                    ? document.getElementById('originalContent').textContent
+                    : document.getElementById('translatedContent').textContent;
+                
+                copyToClipboard(content, button);
+            });
+        });
+
+        function copyToClipboard(text, button) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalHTML = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check"></i> Copié!';
+                setTimeout(() => button.innerHTML = originalHTML, 2000);
+            }).catch(err => {
+                console.error('Erreur copie:', err);
+            });
+        }
+
+        // Copier tout
+        document.getElementById('copyAllBtn').addEventListener('click', () => {
+            let fullText = '';
+            
+            if (currentResultData) {
+                if (currentResultData.data.extraction.originalText) {
+                    fullText = currentResultData.data.extraction.originalText.fullText || '';
+                    if (currentResultData.data.extraction.translatedText) {
+                        fullText += '\n\n--- TRADUCTION ---\n\n';
+                        fullText += currentResultData.data.extraction.translatedText.fullText || '';
+                    }
+                } else {
+                    fullText = currentResultData.data.extraction.fullText || '';
+                }
+            }
+            
+            if (fullText) {
+                navigator.clipboard.writeText(fullText).then(() => {
+                    const btn = document.getElementById('copyAllBtn');
+                    const originalHTML = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Tout copié!';
+                    setTimeout(() => btn.innerHTML = originalHTML, 2000);
+                });
+            }
+        });
+
+        // Soumission du formulaire
+        submitBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                showError('Veuillez sélectionner un fichier');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('textlang', textLang.value);
+            formData.append('finallang', finalLang.value);
+
+            loadingOverlay.classList.add('show');
+            errorAlert.classList.remove('show');
+            resultContainer.classList.remove('show');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                loadingOverlay.classList.remove('show');
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Erreur inconnue' }));
+                    throw new Error(errorData.error || `Erreur ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                loadingOverlay.classList.remove('show');
+                showError(error.message || 'Une erreur est survenue');
+            }
+        });
+
+        function displayResults(data) {
+            if (!data.success) {
+                showError(data.error || 'Erreur dans la réponse');
+                return;
+            }
+
+            currentResultData = data;
+            resultContainer.classList.add('show');
+            
+            // Afficher le texte
+            const originalContent = document.getElementById('originalContent');
+            const translatedContent = document.getElementById('translatedContent');
+            const translatedTextBox = document.getElementById('translatedTextBox');
+
+            if (data.data.extraction.originalText) {
+                originalContent.textContent = data.data.extraction.originalText.fullText || 'Aucun texte extrait';
+                
+                if (data.data.extraction.translatedText) {
+                    translatedTextBox.style.display = 'block';
+                    translatedContent.textContent = data.data.extraction.translatedText.fullText || 'Aucune traduction';
+                } else {
+                    translatedTextBox.style.display = 'none';
+                }
+            } else {
+                originalContent.textContent = data.data.extraction.fullText || 'Aucun texte extrait';
+                translatedTextBox.style.display = 'none';
+            }
+
+            // Afficher les métadonnées
+            displayMetadata(data.data.metadata);
+
+            // Afficher le JSON
+            document.getElementById('jsonOutput').textContent = JSON.stringify(data, null, 2);
+        }
+
+        function displayMetadata(metadata) {
+            const metadataGrid = document.getElementById('metadataGrid');
+            metadataGrid.innerHTML = '';
+
+            const metadataItems = [
+                { label: 'Timestamp', value: metadata.timestamp || '-' },
+                { label: 'Request ID', value: metadata.requestId || '-' },
+                { label: 'Type de document', value: metadata.documentType || 'manuscrit' },
+                { label: 'Langue source', value: metadata.languages?.source?.name || metadata.sourceLanguage || '-' },
+                { label: 'Langue cible', value: metadata.languages?.target?.name || metadata.targetLanguage || '-' },
+                { label: 'Traduction appliquée', value: metadata.translationApplied ? 'Oui' : 'Non' },
+                { label: 'Temps de traitement', value: `${metadata.processingTimeMs || 0} ms` },
+                { label: 'Nom du fichier', value: metadata.fileInfo?.originalName || '-' },
+                { label: 'Taille', value: formatFileSize(metadata.fileInfo?.size) },
+                { label: 'Type MIME', value: metadata.fileInfo?.mimeType || '-' },
+                { label: 'Confiance', value: metadata.confidenceScore ? `${(metadata.confidenceScore * 100).toFixed(1)}%` : '-' },
+                { label: 'Lisibilité', value: metadata.readability || '-' }
+            ];
+
+            metadataItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'metadata-card';
+                div.innerHTML = `
+                    <div class="metadata-label">${item.label}</div>
+                    <div class="metadata-value">${item.value}</div>
+                `;
+                metadataGrid.appendChild(div);
+            });
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '-';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / 1048576).toFixed(2) + ' MB';
+        }
+
+        function downloadResult(format) {
+            if (!currentResultData) return;
+
+            let textContent = '';
+            let fileName = `extraction_${Date.now()}`;
+
+            // Extraire le texte
+            if (currentResultData.data.extraction.originalText) {
+                textContent = currentResultData.data.extraction.originalText.fullText || '';
+                if (currentResultData.data.extraction.translatedText) {
+                    textContent += '\n\n--- TRADUCTION ---\n\n';
+                    textContent += currentResultData.data.extraction.translatedText.fullText || '';
+                }
+            } else {
+                textContent = currentResultData.data.extraction.fullText || '';
+            }
+
+            switch(format) {
+                case 'json':
+                    // Télécharger JSON
+                    const jsonBlob = new Blob([JSON.stringify(currentResultData, null, 2)], { type: 'application/json' });
+                    const jsonUrl = URL.createObjectURL(jsonBlob);
+                    const jsonA = document.createElement('a');
+                    jsonA.href = jsonUrl;
+                    jsonA.download = `${fileName}.json`;
+                    jsonA.click();
+                    URL.revokeObjectURL(jsonUrl);
+                    break;
+
+                case 'txt':
+                    // Télécharger TXT
+                    const txtBlob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+                    const txtUrl = URL.createObjectURL(txtBlob);
+                    const txtA = document.createElement('a');
+                    txtA.href = txtUrl;
+                    txtA.download = `${fileName}.txt`;
+                    txtA.click();
+                    URL.revokeObjectURL(txtUrl);
+                    break;
+
+                case 'pdf':
+                    // Télécharger PDF
+                    downloadAsPDF(textContent, fileName);
+                    break;
+
+                case 'docx':
+                    // Télécharger Word
+                    downloadAsDOCX(textContent, fileName);
+                    break;
+            }
+        }
+
+        function downloadAsPDF(textContent, fileName) {
+            const { jsPDF } = window.jspdf;
+            
+            // Détection de la langue pour le sens d'écriture
+            const hasArabic = /[\u0600-\u06FF]/.test(textContent);
+            const isRTL = hasArabic;
+            
+            // Créer le PDF
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+            
+            // Titre
+            pdf.setFontSize(18);
+            pdf.text('Extraction de Texte Manuscrit', 14, 20);
+            
+            // Métadonnées
+            pdf.setFontSize(10);
+            pdf.setTextColor(100);
+            const date = new Date().toLocaleString('fr-FR');
+            pdf.text(`Généré le: ${date}`, 14, 30);
+            
+            // Contenu
+            pdf.setFontSize(12);
+            pdf.setTextColor(0);
+            pdf.text('Texte extrait:', 14, 45);
+            
+            // Ajouter le texte avec word-wrap et gestion RTL
+            let yPos = 55;
+            const pageHeight = pdf.internal.pageSize.height;
+            const margin = 14;
+            const maxWidth = 180;
+            
+            // Split le texte en lignes
+            const lines = pdf.splitTextToSize(textContent, maxWidth);
+            
+            lines.forEach((line, index) => {
+                // Vérifier si on dépasse la page
+                if (yPos > pageHeight - 20) {
+                    pdf.addPage();
+                    yPos = 20;
+                }
+                
+                // Pour l'arabe, utiliser une police différente si disponible
+                if (hasArabic) {
+                    // Utiliser la police par défaut qui supporte l'UTF-8
+                    pdf.text(line, isRTL ? 200 - margin : margin, yPos, {
+                        align: isRTL ? 'right' : 'left'
+                    });
+                } else {
+                    pdf.text(line, margin, yPos);
+                }
+                
+                yPos += 7; // Espacement entre les lignes
+            });
+            
+            // Sauvegarder
+            pdf.save(`${fileName}.pdf`);
+        }
+
+        function downloadAsDOCX(textContent, fileName) {
+            const docx = window.docx;
+            
+            if (!docx) {
+                showError('Erreur: La bibliothèque DOCX n\'est pas chargée correctement.');
+                return;
+            }
+            
+            const { Document, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
+            
+            // Détection de la langue
+            const hasArabic = /[\u0600-\u06FF]/.test(textContent);
+            const alignment = hasArabic ? AlignmentType.RIGHT : AlignmentType.LEFT;
+            
+            const doc = new Document({
+                sections: [{
+                    properties: {},
+                    children: [
+                        new Paragraph({
+                            text: "Extraction de Texte Manuscrit",
+                            heading: HeadingLevel.HEADING_1,
+                            alignment: AlignmentType.CENTER,
+                        }),
+                        new Paragraph({
+                            text: `Généré le: ${new Date().toLocaleString('fr-FR')}`,
+                            alignment: AlignmentType.CENTER,
+                            italics: true,
+                        }),
+                        new Paragraph({
+                            text: "",
+                        }),
+                        new Paragraph({
+                            text: "Texte extrait:",
+                            heading: HeadingLevel.HEADING_2,
+                            alignment: AlignmentType.LEFT,
+                        }),
+                        new Paragraph({
+                            text: textContent,
+                            alignment: alignment,
+                            spacing: {
+                                after: 200
+                            }
+                        }),
+                    ],
+                }]
+            });
+            
+            docx.Packer.toBlob(doc).then(blob => {
+                window.saveAs(blob, `${fileName}.docx`);
+            }).catch(err => {
+                console.error('Erreur DOCX:', err);
+                showError('Erreur lors de la création du document Word: ' + err.message);
+            });
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorAlert.classList.add('show');
+            setTimeout(() => errorAlert.classList.remove('show'), 5000);
+        }
+    </script>
+</body>
+</html>
